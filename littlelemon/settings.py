@@ -98,10 +98,10 @@ DATABASES = {
 }
 
 import os
-if os.environ.get('USE_SQLITE', '1') == '1' or True:
+if os.environ.get('USE_SQLITE', '1') == '1':
     DATABASES['default'] = {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': '/tmp/db.sqlite3' if 'VERCEL' in os.environ else BASE_DIR / 'db.sqlite3',
     }
 
 # The settings for media files have been updated for the Graded assessment
