@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<section>
+  <article>
+    <h1>Make a reservation</h1>
+    <div class="row">
+      <div class="column">
+        <form action="" method="post" id="booking-form">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <input type="submit" id="button">
+        </form>
+      </div>
+      <div class="column">
+        <div class="videowrap">
+          <iframe
+            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d11898.289517452584!2d-87.60853049433447!3d41.79442860243028!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x880e2912ce6f7027%3A0xc0cfb5545d4a37b2!2sHyde%20Park%2C%20Chicago%2C%20IL%2C%20USA!5e0!3m2!1sen!2spt!4v1662384760663!5m2!1sen!2spt"
+            width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section>
+  <article>
+    <h2>Current Reservations</h2>
+    <div id="current-reservations">
+      <p>Select a date to see reservations.</p>
+    </div>
+  </article>
+</section>
+
+<script>
+(function() {
+  const SLOTS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+  const dateField = document.querySelector('#id_reservation_date');
+  const slotField = document.querySelector('#id_reservation_slot');
+  const form = document.querySelector('#booking-form');
+  const reservationsContainer = document.getElementById('current-reservations');
+
+  // Set current date
+  const today = new Date().toISOString().split('T')[0];
+  dateField.value = today;
+  dateField.setAttribute('min', today);
+
+  function fetchBookings(date) {
+    fetch('/bookings/?date=' + date)
+      .then(response => response.json())
+      .then(data => {
+        updateSlotOptions(data.booked_slots || []);
+        updateReservationsList(data.bookings || [], data.booked_slots || []);
+      })
+      .catch(err => console.error('Error fetching bookings:', err));
+  }
+
+  function updateSlotOptions(bookedSlots) {
+    const currentValue = slotField.value;
+    slotField.innerHTML = '';
+    SLOTS.forEach(slot => {
+      const option = document.createElement('option');
+      option.value = slot;
+      option.textContent = slot + ':00';
+      if (bookedSlots.includes(slot)) {
+        option.disabled = true;
+        option.style.color = 'gray';
+      }
+      if (String(slot) === currentValue && !bookedSlots.includes(slot)) {
+        option.selected = true;
+      }
+      slotField.appendChild(option);
+    });
+    // If current value is now booked, select first available
+    if (bookedSlots.includes(parseInt(currentValue, 10))) {
+      const firstAvailable = slotField.querySelector('option:not([disabled])');
+      if (firstAvailable) firstAvailable.selected = true;
+    }
+  }
+
+  function updateReservationsList(bookings, bookedSlots) {
+    if (bookings.length === 0) {
+      reservationsContainer.innerHTML = '<p>No bookings for ' + dateField.value + '</p>';
+      return;
+    }
+    let html = '<ul style="list-style-type: none; padding: 0;">';
+    bookings.forEach(b => {
+      html += '<li style="padding: 0.5rem 0; border-bottom: 1px solid #EDEFEE;">' +
+              b.first_name + ' — ' + b.reservation_date + ' at ' + b.reservation_slot + ':00</li>';
+    });
+    html += '</ul>';
+    reservationsContainer.innerHTML = html;
+  }
+
+  dateField.addEventListener('change', function() {
+    fetchBookings(dateField.value);
+  });
+
+  // Validate no duplicate on submit
+  form.addEventListener('submit', function(e) {
+    const selectedDate = dateField.value;
+    const selectedSlot = parseInt(slotField.value, 10);
+    fetch('/bookings/?date=' + selectedDate)
+      .then(response => response.json())
+      .then(data => {
+        const bookedSlots = data.booked_slots || [];
+        if (bookedSlots.includes(selectedSlot)) {
+          e.preventDefault();
+          alert('This time slot is already booked. Please choose another time.');
+        }
+      })
+      .catch(err => console.error('Error checking bookings:', err));
+    // Note: form submits normally; the alert is an extra safety check
+  });
+
+  // Initial fetch
+  fetchBookings(dateField.value);
+})();
+</script>
+
+<script src="{% static 'js/booking.js' %}"></script>
+{% endblock %}

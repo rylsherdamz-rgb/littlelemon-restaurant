@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<section>
+    <article>
+        <h1>{{ item.name }}</h1>
+        <p class="menu-price">${{ item.price }}</p>
+        <p>{{ item.description }}</p>
+        {% if item.image %}
+        <img src="{{ item.image.url }}" alt="{{ item.name }}" />
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<section>
+  <article>
+    <h1>Reservations</h1>
+    <div class="row">
+      <div class="column">
+        <h2>All Reservations (JSON)</h2>
+        <pre id="bookings-json"></pre>
+      </div>
+      <div class="column">
+        <h2>Filter by Date</h2>
+        <form id="date-filter-form">
+          <label for="filter_date">Select Date:</label>
+          <input type="date" id="filter_date" name="date" value="{{ request.GET.date }}">
+          <button type="submit" id="button" style="margin-top:1rem;">Filter</button>
+        </form>
+        <div id="no-booking-msg" style="display:none;">
+          <p>No bookings found for this date.</p>
+        </div>
+        <div id="filtered-bookings"></div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<script>
+  const bookingsData = {{ bookings_json|safe }};
+  document.getElementById('bookings-json').textContent = JSON.stringify(bookingsData, null, 2);
+
+  document.getElementById('date-filter-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const date = document.getElementById('filter_date').value;
+    fetch('/bookings/?date=' + date)
+      .then(response => response.json())
+      .then(data => {
+        const container = document.getElementById('filtered-bookings');
+        const noMsg = document.getElementById('no-booking-msg');
+        if (data.bookings.length === 0) {
+          noMsg.style.display = 'block';
+          container.innerHTML = '';
+        } else {
+          noMsg.style.display = 'none';
+          container.innerHTML = '<pre>' + JSON.stringify(data.bookings, null, 2) + '</pre>';
+        }
+      });
+  });
+</script>
+{% endblock %}
